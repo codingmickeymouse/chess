@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chess Thinking Patterns</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Dark Mode (Default) */
+      --bg-overlay: rgba(15, 23, 42, 0.85);
+      --glass-bg: rgba(30, 41, 59, 0.65);
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-tertiary: #94a3b8;
+
+      --bg-hover: rgba(255, 255, 255, 0.06);
+      --bg-tertiary: rgba(15, 23, 42, 0.5);
+      --border-primary: rgba(255, 255, 255, 0.08);
+      --border-secondary: rgba(255, 255, 255, 0.15);
+
+      --acc-bg: rgba(30, 41, 59, 0.4);
+      --acc-body-bg: rgba(15, 23, 42, 0.3);
+
+      /* Tab Colors Dark */
+      --tab-1-bg: rgba(127, 119, 221, 0.2);
+      --tab-1-text: #c4bbf0;
+      --tab-1-border: rgba(127, 119, 221, 0.4);
+      --tab-2-bg: rgba(29, 158, 117, 0.2);
+      --tab-2-text: #86efac;
+      --tab-2-border: rgba(29, 158, 117, 0.4);
+      --tab-3-bg: rgba(216, 90, 48, 0.2);
+      --tab-3-text: #fdba74;
+      --tab-3-border: rgba(216, 90, 48, 0.4);
+    }
+
+    [data-theme="light"] {
+      --bg-overlay: rgba(241, 245, 249, 0.7);
+      --glass-bg: rgba(255, 255, 255, 0.8);
+      --glass-border: rgba(255, 255, 255, 0.6);
+      --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-tertiary: #64748b;
+
+      --bg-hover: rgba(0, 0, 0, 0.03);
+      --bg-tertiary: rgba(255, 255, 255, 0.5);
+      --border-primary: rgba(0, 0, 0, 0.08);
+      --border-secondary: rgba(0, 0, 0, 0.15);
+
+      --acc-bg: rgba(255, 255, 255, 0.6);
+      --acc-body-bg: rgba(248, 250, 252, 0.7);
+
+      /* Tab Colors Light */
+      --tab-1-bg: #EEEDFE;
+      --tab-1-text: #3C3489;
+      --tab-1-border: #AFA9EC;
+      --tab-2-bg: #E1F5EE;
+      --tab-2-text: #0F6E56;
+      --tab-2-border: #5DCAA5;
+      --tab-3-bg: #FAEEDA;
+      --tab-3-text: #633806;
+      --tab-3-border: #EF9F27;
+    }
+
+    :root {
+      /* Accent Colors (Framework) */
+      --color-dp: #7F77DD;
+      /* Purple */
+      --color-dt: #1D9E75;
+      /* Green */
+      --color-dc: #D85A30;
+      /* Orange */
+
+      /* Geometry */
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 24px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 4rem 1.5rem;
+      line-height: 1.6;
+      background-image: url('https://images.unsplash.com/photo-1529699211952-734e80c4d42b?auto=format&fit=crop&w=2000&q=80');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      position: relative;
+      transition: color 0.3s ease;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--bg-overlay);
+      z-index: 0;
+      transition: background 0.5s ease;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .chess-container {
+      position: relative;
+      z-index: 1;
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      width: 100%;
+      max-width: 860px;
+      padding: 40px 48px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+      transition: all 0.3s ease;
+    }
+
+    /* Header & Toggle */
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 32px;
+    }
+
+    h1 {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, var(--text-primary), var(--text-secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .theme-toggle {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-primary);
+      color: var(--text-primary);
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .theme-toggle:hover {
+      background: var(--bg-hover);
+      transform: scale(1.05) rotate(5deg);
+      border-color: var(--border-secondary);
+    }
+
+    .theme-toggle svg {
+      width: 22px;
+      height: 22px;
+      fill: currentColor;
+      transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    [data-theme="dark"] .icon-sun {
+      display: block;
+    }
+
+    [data-theme="dark"] .icon-moon {
+      display: none;
+    }
+
+    [data-theme="light"] .icon-sun {
+      display: none;
+    }
+
+    [data-theme="light"] .icon-moon {
+      display: block;
+    }
+
+    /* Legend */
+    .legend {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      padding: 16px 24px;
+      background: var(--bg-tertiary);
+      border-radius: var(--radius-md);
+      margin-bottom: 32px;
+      border: 1px solid var(--border-primary);
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.02);
+    }
+
+    .leg {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      letter-spacing: 0.2px;
+    }
+
+    /* Dots */
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .dot::after {
+      content: '';
+      position: absolute;
+      top: -4px;
+      left: -4px;
+      right: -4px;
+      bottom: -4px;
+      border-radius: 50%;
+      opacity: 0.25;
+      transition: opacity 0.3s ease;
+    }
+
+    .leg:hover .dot::after {
+      opacity: 0.4;
+      transform: scale(1.1);
+    }
+
+    .item:hover .dot::after {
+      opacity: 0.4;
+    }
+
+    .dp {
+      background: var(--color-dp);
+      box-shadow: 0 0 8px var(--color-dp);
+    }
+
+    .dp::after {
+      background: var(--color-dp);
+    }
+
+    .dt {
+      background: var(--color-dt);
+      box-shadow: 0 0 8px var(--color-dt);
+    }
+
+    .dt::after {
+      background: var(--color-dt);
+    }
+
+    .dc {
+      background: var(--color-dc);
+      box-shadow: 0 0 8px var(--color-dc);
+    }
+
+    .dc::after {
+      background: var(--color-dc);
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 32px;
+      background: var(--bg-tertiary);
+      padding: 8px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-primary);
+      position: relative;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 14px 16px;
+      font-size: 15px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-tertiary);
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      letter-spacing: 0.3px;
+    }
+
+    .tab:hover:not(.active-tab) {
+      color: var(--text-secondary);
+      background: var(--bg-hover);
+    }
+
+    .tab.active-tab {
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    /* Phase Animations */
+    .phase {
+      display: none;
+      opacity: 0;
+      transform: translateY(15px);
+    }
+
+    .phase.active {
+      display: block;
+      animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes fadeUp {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Accordions */
+    .acc {
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-md);
+      margin-bottom: 16px;
+      background: var(--acc-bg);
+      overflow: hidden;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+
+    .acc:hover {
+      border-color: var(--border-secondary);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.06);
+    }
+
+    .ah {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 24px;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.2s ease;
+    }
+
+    .ah:hover {
+      background: var(--bg-hover);
+    }
+
+    .at {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .ai {
+      font-size: 24px;
+      font-weight: 300;
+      color: var(--text-tertiary);
+      line-height: 1;
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+    }
+
+    .acc.open .ai {
+      transform: rotate(135deg);
+      color: var(--text-primary);
+    }
+
+    .acc.open .ah {
+      border-bottom: 1px solid var(--border-primary);
+      background: var(--bg-hover);
+    }
+
+    /* Accordion Body */
+    .ab {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      background: var(--acc-body-bg);
+    }
+
+    .acc.open .ab {
+      grid-template-rows: 1fr;
+    }
+
+    .ab-inner {
+      overflow: hidden;
+      padding: 0 24px;
+    }
+
+    .acc.open .ab-inner {
+      padding: 8px 24px 24px;
+    }
+
+    /* Items inside Accordion */
+    .item {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--border-primary);
+      transition: background 0.2s ease;
+    }
+
+    .item:last-child {
+      border-bottom: none;
+    }
+
+    .item .dot {
+      margin-top: 6px;
+    }
+
+    .it {
+      font-size: 15px;
+      color: var(--text-secondary);
+      flex: 1;
+    }
+
+    .it b {
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 1.5rem 1rem;
+      }
+
+      .chess-container {
+        padding: 32px 24px;
+      }
+
+      .header-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 20px;
+      }
+
+      .theme-toggle {
+        align-self: flex-end;
+        margin-top: -60px;
+      }
+
+      .tabs {
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .ah {
+        padding: 16px 20px;
+      }
+
+      .ab-inner {
+        padding: 0 20px;
+      }
+
+      .acc.open .ab-inner {
+        padding: 8px 20px 20px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="chess-container">
+
+    <div class="header-row">
+      <h1>Thinking Patterns</h1>
+      <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+        <!-- Sun icon for dark mode -->
+        <svg class="icon-sun" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+          <path
+            d="M12 2.25a.75.75 0 01.75.75v2.25a.75.75 0 01-1.5 0V3a.75.75 0 01.75-.75zM7.5 12a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM18.894 6.166a.75.75 0 00-1.06-1.06l-1.591 1.59a.75.75 0 101.06 1.061l1.591-1.59zM21.75 12a.75.75 0 01-.75.75h-2.25a.75.75 0 010-1.5H21a.75.75 0 01.75.75zM17.834 18.894a.75.75 0 001.06-1.06l-1.59-1.591a.75.75 0 10-1.061 1.06l1.59 1.591zM12 18a.75.75 0 01.75.75V21a.75.75 0 01-1.5 0v-2.25A.75.75 0 0112 18zM7.758 17.303a.75.75 0 00-1.061-1.06l-1.591 1.59a.75.75 0 001.06 1.061l1.591-1.59zM6 12a.75.75 0 01-.75.75H3a.75.75 0 010-1.5h2.25A.75.75 0 016 12zM6.697 7.757a.75.75 0 001.06-1.06l-1.59-1.591a.75.75 0 00-1.061 1.06l1.59 1.591z" />
+        </svg>
+        <!-- Moon icon for light mode -->
+        <svg class="icon-moon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+          <path fill-rule="evenodd"
+            d="M9.528 1.718a.75.75 0 01.162.819A8.97 8.97 0 009 6a9 9 0 009 9 8.97 8.97 0 003.463-.69.75.75 0 01.981.98 10.503 10.503 0 01-9.694 6.46c-5.799 0-10.5-4.701-10.5-10.5 0-4.368 2.667-8.112 6.46-9.694a.75.75 0 01.818.162z"
+            clip-rule="evenodd" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="legend">
+      <div class="leg"><span class="dot dp"></span>Your framework</div>
+      <div class="leg"><span class="dot dt"></span>GM addition</div>
+      <div class="leg"><span class="dot dc"></span>Critical / often missed</div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active-tab" id="t1" onclick="showPhase(1)">Opening</button>
+      <button class="tab" id="t2" onclick="showPhase(2)">Middlegame</button>
+      <button class="tab" id="t3" onclick="showPhase(3)">Endgame</button>
+    </div>
+
+    <!-- PHASE 1: OPENING -->
+    <div id="p1" class="phase active">
+
+      <div class="acc">
+        <div class="ah" onclick="tog(this)"><span class="at">Core principles</span><span class="ai">+</span></div>
+        <div class="ab">
+          <div class="ab-inner">
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Develop pieces</b> toward the center —
+                knights before bishops in most cases</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Don't move the same piece twice</b>
+                without a concrete tactical or strategic reason</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Control the center</b> — contest e4, d4,
+                e5, d5 squares from the start</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Castle early</b> — king safety before
+                launching any attack</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Don't bring the queen out early</b> —
+                opponent gains tempo by chasing it</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Connect your rooks</b> — complete
+                development, then link rooks on first rank</span></div>
+            <div class="item"><span class="dot dc"></span><span class="it"><b>No attack before full development</b> —
+                premature attacks fail when opponent completes theirs</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="ah" onclick="tog(this)"><span class="at">Prophylaxis &amp; opponent's plans</span><span
+            class="ai">+</span></div>
+        <div class="ab">
+          <div class="ab-inner">
+            <div class="item"><span class="dot dc"></span><span class="it"><b>"What does my opponent want to do?"</b> —
+                ask this before every single move</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>What plan does their last move
+                  prepare?</b> Think from their perspective first</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Tactical implications</b> of every move —
+                what tricks exist in the position right now?</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Opening traps</b> in both directions —
+                identify traps you can set and avoid falling into</span></div>
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Don't play your plan blindly</b> —
+                ignoring opponent's idea while pursuing your own is the most common opening mistake</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="ah" onclick="tog(this)"><span class="at">Pawn structure awareness</span><span class="ai">+</span>
+        </div>
+        <div class="ab">
+          <div class="ab-inner">
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Identify the resulting pawn structure</b>
+                — what middlegame will this opening lead to?</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Pawn tension</b> — when to resolve it,
+                when to keep it (releasing tension often helps the opponent)</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>IQP implications</b> — isolated queen pawn
+                grants space and initiative but is a long-term target</span></div>
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Accepting weaknesses</b> — understand
+                which backward, doubled, or isolated pawns you are creating and what you get for it</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Space advantage</b> — does this opening
+                give you more or less space? What does that imply?</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Pawn chain base</b> — know where you will
+                attack and where the opponent will attack in the resulting pawn structure</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="ah" onclick="tog(this)"><span class="at">Piece coordination</span><span class="ai">+</span></div>
+        <div class="ab">
+          <div class="ab-inner">
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Active piece placement</b> — all pieces
+                should point toward the center or an active role</span></div>
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Avoid blocked bishops</b> — don't lock
+                your own bishop behind your own pawns in the opening</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Bishop vs knight question</b> — what does
+                this pawn structure favor long-term? Plan accordingly</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Piece harmony</b> — all pieces should
+                coordinate toward one idea, not scatter</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Recognize patterns</b> — common piece
+                placements from similar structures (e.g. Nc3-e4, Bb2-f6 ideas)</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="ah" onclick="tog(this)"><span class="at">Transition to middlegame</span><span class="ai">+</span>
+        </div>
+        <div class="ab">
+          <div class="ab-inner">
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Understand typical plans</b> for both
+                sides in this pawn structure</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Key squares to fight for</b> in the
+                resulting middlegame</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Common continuations</b> — know the
+                mainlines and why they are played</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Identify the critical moment</b> — when
+                does the opening end and real planning begin?</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>When to deviate</b> — know your repertoire
+                but recognize when a non-theoretical move is best</span></div>
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Initiative</b> — am I keeping it? Am I
+                giving it away with passive or redundant moves?</span></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- PHASE 2: MIDDLEGAME -->
+    <div id="p2" class="phase">
+
+      <div class="acc">
+        <div class="ah" onclick="tog(this)"><span class="at">Opponent's threats — always first</span><span
+            class="ai">+</span></div>
+        <div class="ab">
+          <div class="ab-inner">
+            <div class="item"><span class="dot dc"></span><span class="it"><b>"What is my opponent threatening right
+                  now?"</b> — answer this before your own plans</span></div>
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Immediate tactical threat?</b> — do they
+                have a forcing sequence on this move?</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Strategic plan</b> — what do they want to
+                achieve in the next 3–5 moves?</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Prophylaxis</b> — can I stop their best
+                plan while improving my own position simultaneously?</span></div>
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Zwischenzug awareness</b> — do they have
+                an in-between move in any of your calculation lines?</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="ah" onclick="tog(this)"><span class="at">King safety</span><span class="ai">+</span></div>
+        <div class="ab">
+          <div class="ab-inner">
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Is my king safe?</b> Pawn shelter intact?
+                No open files pointing at my king?</span></div>
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Is my opponent's king exposed?</b> Open
+                files, missing pawn cover, weak squares around king?</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Count attacking pieces</b> — how many are
+                near the opponent's king? Is that enough to launch an attack?</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Batteries toward the king</b> — Q+R, Q+B
+                alignments; can I build one?</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Open a file toward the king</b> — can a
+                pawn break or piece sacrifice achieve this?</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Defensive resources</b> — if I am
+                attacked, what defensive moves exist? Don't overlook them</span></div>
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Mating threats</b> — look for mating nets
+                in both directions at all times</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="ah" onclick="tog(this)"><span class="at">Pawn structure</span><span class="ai">+</span></div>
+        <div class="ab">
+          <div class="ab-inner">
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Isolated pawns</b> — who has them? Target
+                opponent's; avoid creating your own</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Doubled pawns</b> — weakness or
+                compensation? What open file or piece activity comes with it?</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Backward pawns</b> — fixed targets on
+                half-open files; attack them with rook and pieces</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Passed pawns</b> — advance with king or
+                rook support; place rook behind your own and opponent's</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Hanging pawns</b> — dynamic potential or
+                long-term weakness? Owner should advance, opponent should blockade</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Pawn breaks</b> — d5, e5, f5, c5, b5
+                thrusts; when is the timing right and what does each open?</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Pawn chains</b> — attack at the base of
+                the chain, not the tip</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Pawn majority</b> — queenside or kingside?
+                Who can create a passed pawn faster?</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Fixed vs fluid structure</b> — does the
+                plan change completely if pawns get locked? (Silman)</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="ah" onclick="tog(this)"><span class="at">Piece activity &amp; imbalances</span><span
+            class="ai">+</span></div>
+        <div class="ab">
+          <div class="ab-inner">
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Find your worst piece</b> and improve it
+                first when no forcing move exists (Silman's core rule)</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Piece placement</b> — is every piece on
+                its optimal square or heading there?</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Piece exchanges</b> — what imbalance does
+                each trade create? Is the resulting position favorable?</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Material imbalances</b> — rook vs two
+                minors, queen vs rook + piece; who benefits in this structure?</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Bishop vs knight</b> — open positions
+                favor bishops, closed/fixed structures favor knights</span></div>
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Bad bishop</b> — pawns fixed on same color
+                as your bishop; trade it, reposition it, or at least acknowledge the weakness</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Overloaded pieces</b> — is any piece
+                defending two things at once? Can I exploit that?</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Space advantage</b> — who has more space?
+                Use it to maneuver, deny it to the opponent</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Initiative</b> — who is forcing the play?
+                How do I seize or maintain it?</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="ah" onclick="tog(this)"><span class="at">Open files &amp; diagonals</span><span class="ai">+</span>
+        </div>
+        <div class="ab">
+          <div class="ab-inner">
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Open files</b> — who controls them? Can I
+                double rooks or occupy with queen?</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Semi-open files</b> — apply rook pressure
+                on opponent's pawn along it</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Batteries</b> — R+R, Q+R on a file; Q+B on
+                a diagonal; build them deliberately</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Long diagonals</b> — contest or exploit
+                them with fianchetto bishops</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Open a file with a pawn break</b> — can a
+                sacrifice open the file I need for the rooks?</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Rook on 7th rank</b> — placing a rook on
+                the 7th is almost always powerful; look for it</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="ah" onclick="tog(this)"><span class="at">Weak squares &amp; outposts</span><span class="ai">+</span>
+        </div>
+        <div class="ab">
+          <div class="ab-inner">
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Weak squares in opponent's camp</b> —
+                holes that no pawn can defend; target them with pieces</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>My own weak squares</b> — are they being
+                exploited or about to be?</span></div>
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Color weakness</b> — when a bishop is
+                traded, all same-colored squares in that camp become permanently weak</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Outposts</b> — plant a knight (or bishop)
+                on a square the opponent cannot challenge with a pawn</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Blockade squares</b> — place a piece
+                directly in front of opponent's passed pawn to neutralize it</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Two weaknesses principle</b> — create one
+                weakness, force defense, then open a second front; opponent cannot cover both</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="ah" onclick="tog(this)"><span class="at">Tactical motifs — full list</span><span class="ai">+</span>
+        </div>
+        <div class="ab">
+          <div class="ab-inner">
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Checks</b> — all checks available to me;
+                which ones are forcing?</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Forks</b> — knight, queen, pawn fork; two
+                pieces attacked simultaneously</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Pins</b> — absolute pin (to king),
+                relative pin (to valuable piece); create and exploit them</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Skewers</b> — attack through a valuable
+                piece to hit the piece behind it</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Hanging / undefended pieces</b> — scan
+                both sides every move; these enable most tactics</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Discovered attack / discovered check</b> —
+                moving one piece reveals an attack by another behind it</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Double check</b> — the most powerful
+                check; cannot be blocked, king must move</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Deflection</b> — force a defending piece
+                away from its defensive duty</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Decoy / lure</b> — attract an enemy piece
+                to a bad square where it can be exploited</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Overloading</b> — force a piece that
+                defends two targets to abandon one</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Interference</b> — block a defending
+                piece's line of communication</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>X-ray attack</b> — piece attacks through
+                another piece (rook through queen, bishop through king)</span></div>
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Zwischenzug</b> — in-between move before
+                the expected recapture; changes the whole calculation</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Sacrifices</b> — positional and tactical;
+                what concrete compensation follows?</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Desperado</b> — a piece about to be lost
+                takes something first before going</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Back rank weakness</b> — is either king
+                vulnerable to a back-rank mate?</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="ah" onclick="tog(this)"><span class="at">Planning</span><span class="ai">+</span></div>
+        <div class="ab">
+          <div class="ab-inner">
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Identify the overarching plan</b> — what
+                am I specifically trying to achieve in this position?</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Two weaknesses principle</b> — create one
+                weakness, force defense, then create a second; opponent can't cover both</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Minority attack</b> — use fewer pawns to
+                create weaknesses in the opponent's majority (classic queenside plan)</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Queenside expansion vs kingside attack</b>
+                — which is correct for this pawn structure?</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Central breakthrough</b> — d5, e5, f5
+                thrusts at exactly the right moment to open the position</span></div>
+            <div class="item"><span class="dot dc"></span><span class="it"><b>No clear plan? Improve your worst
+                  piece</b> — always the correct default when nothing forcing exists</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Short-term vs long-term</b> — is my plan a
+                2-move tactic or a 10-move strategic build-up?</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="ah" onclick="tog(this)"><span class="at">Candidate moves &amp; calculation</span><span
+            class="ai">+</span></div>
+        <div class="ab">
+          <div class="ab-inner">
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Generate candidates first</b> — list 2–4
+                candidate moves before calculating any of them (Kotov)</span></div>
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Forcing moves first</b> — checks,
+                captures, threats before quiet positional improvements</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Look wide before going deep</b> — don't
+                fall in love with the first move that looks good</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Find opponent's best response</b> — for
+                each candidate, calculate what the opponent does best</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Visualize the resulting position</b> —
+                evaluate concretely, not just by feeling</span></div>
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Blunder check before executing</b> — "Does
+                my move hang anything or allow an immediate tactic?"</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="ah" onclick="tog(this)"><span class="at">Anticipating the endgame</span><span class="ai">+</span>
+        </div>
+        <div class="ab">
+          <div class="ab-inner">
+            <div class="item"><span class="dot dp"></span><span class="it"><b>What endgame does this exchange lead
+                  to?</b> Is it favorable or not?</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>When to simplify</b> — transition to
+                endgame when ahead in material or with a structural advantage</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>When to complicate</b> — keep pieces on
+                the board when defending a difficult position</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Centralize king early</b> — start moving
+                the king toward the center before the endgame arrives</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Rook positioning</b> — place rooks on open
+                files anticipating a rook endgame</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Passed pawn potential</b> — which pawn
+                breaks will create a passed pawn in the endgame?</span></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- PHASE 3: ENDGAME -->
+    <div id="p3" class="phase">
+
+      <div class="acc">
+        <div class="ah" onclick="tog(this)"><span class="at">King activation</span><span class="ai">+</span></div>
+        <div class="ab">
+          <div class="ab-inner">
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Centralize the king immediately</b> — king
+                is a powerful fighting piece in the endgame, not a liability</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Direct opposition</b> — kings facing each
+                other with one square between; forces the opponent's king back</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Distant opposition</b> — same idea with 3
+                or 5 squares between kings</span></div>
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Triangulation</b> — waste a tempo to gain
+                opposition when the opponent cannot do the same</span></div>
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Key squares</b> — if your king reaches
+                these (two squares ahead of a passed pawn on the 4th rank), the pawn promotes</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Outflanking</b> — march your king around
+                the opponent's to gain ground on the other side</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Shouldering</b> — use your king to
+                physically block the opponent's king from reaching key squares</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="ah" onclick="tog(this)"><span class="at">Pawn evaluation</span><span class="ai">+</span></div>
+        <div class="ab">
+          <div class="ab-inner">
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Passed pawns</b> — advance with king or
+                rook support; the further advanced, the more dangerous</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Outside passed pawn</b> — use as a decoy
+                to draw the opponent's king away from the main action</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Pawn majority</b> — convert a majority
+                into a passed pawn; know which side has the faster majority</span></div>
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Pawn race</b> — count moves precisely; one
+                tempo decides win, draw, or loss</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Square of the pawn rule</b> — draw a
+                diagonal square mentally to see if the king can catch a running pawn</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Pawn breakthrough</b> — sacrifice two
+                pawns to create one unstoppable passed pawn (e.g. f5-g5-h5)</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Blockade</b> — place a piece (knight is
+                ideal) directly in front of opponent's passed pawn</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Backward and isolated pawns</b> — attack
+                them with king and rook; they are fixed targets</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Rook pawns</b> — a and h pawns are
+                special; bishop + rook pawn can be a draw even a pawn up</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="ah" onclick="tog(this)"><span class="at">Piece activity</span><span class="ai">+</span></div>
+        <div class="ab">
+          <div class="ab-inner">
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Rook behind passed pawns</b> — yours and
+                opponent's; Nimzowitsch's fundamental rook rule</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Rook on 7th rank</b> — devastating;
+                restricts opponent's king and attacks pawns simultaneously</span></div>
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Active vs passive rook</b> — an active
+                rook is worth far more; a passive rook tied to defense usually loses</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Rook cutoff</b> — cut the enemy king off
+                from the pawn file with your rook on a rank or file</span></div>
+            <div class="item"><span class="dot dp"></span><span class="it"><b>Bishop vs knight</b> — open endgames
+                strongly favor the bishop; closed/fixed pawn structures favor the knight</span></div>
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Bad bishop</b> — pawns fixed on same color
+                as your bishop restrict it severely; consider trading it for any active piece</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Bishop pair advantage</b> — powerful in
+                open endgames; always try to preserve both bishops</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Queen endgames</b> — perpetual check is
+                always a danger; calculate conversions precisely before simplifying</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="ah" onclick="tog(this)"><span class="at">Key endgame concepts</span><span class="ai">+</span></div>
+        <div class="ab">
+          <div class="ab-inner">
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Zugzwang</b> — put opponent in a position
+                where any move worsens their situation; avoid it yourself at all costs</span></div>
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Stalemate traps</b> — both to set (when
+                losing) and to avoid accidentally giving (when winning)</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Fortress</b> — defensive technique: create
+                an impenetrable defensive setup to draw despite material deficit</span></div>
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Lucena position</b> — the standard winning
+                method in R+P vs R: "build a bridge" with the rook to shield the king</span></div>
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Philidor position</b> — standard drawing
+                method in R vs R+P: rook on 3rd rank until pawn advances, then switch to 1st rank</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Opposite-colored bishops</b> — strong
+                drawing tendency even with extra pawns; attacker needs rooks or a passed pawn far advanced</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Same-colored bishops</b> — more decisive;
+                good bishop vs bad bishop is often a technical win</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Knight endings</b> — treat them like pawn
+                endings; precision and tempo are paramount</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="ah" onclick="tog(this)"><span class="at">Calculation in endgames</span><span class="ai">+</span>
+        </div>
+        <div class="ab">
+          <div class="ab-inner">
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Count moves precisely</b> — pawn races,
+                king marches; no approximations; one tempo changes everything</span></div>
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Calculate all the way to the end</b> —
+                don't stop at "I'm winning"; verify the full conversion path</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Triangulation timing</b> — precise move
+                counting is required; get it wrong by one move and lose the zugzwang</span></div>
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Never rely on intuition here</b> —
+                endgames are precise science; one wrong assumption loses a won game</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Find opponent's best defense</b> —
+                calculate their most stubborn resistance, not their obvious moves</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="ah" onclick="tog(this)"><span class="at">Practical decisions</span><span class="ai">+</span></div>
+        <div class="ab">
+          <div class="ab-inner">
+            <div class="item"><span class="dot dt"></span><span class="it"><b>When to simplify</b> — trade into endgame
+                when ahead; avoid simplification when it leads to a draw</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Which pieces to trade</b> — keep what
+                helps your plan; trade pieces that help the opponent</span></div>
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Technique over tactics</b> — winning
+                endgames require method, not tricks; play steadily and don't rush</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Plan clarity</b> — endgames demand precise
+                concrete plans, not general positional ideas</span></div>
+            <div class="item"><span class="dot dt"></span><span class="it"><b>Time management</b> — many won endgames
+                are lost in time pressure; find a rhythm and play efficiently</span></div>
+            <div class="item"><span class="dot dc"></span><span class="it"><b>Blunder check still applies</b> —
+                stalemate, back-rank tricks, and forks still occur in endgames; stay alert until the last move</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // Tab colors for segmented control styling
+    const tabColors = {
+      1: { bg: 'var(--tab-1-bg)', text: 'var(--tab-1-text)', border: 'var(--tab-1-border)' },
+      2: { bg: 'var(--tab-2-bg)', text: 'var(--tab-2-text)', border: 'var(--tab-2-border)' },
+      3: { bg: 'var(--tab-3-bg)', text: 'var(--tab-3-text)', border: 'var(--tab-3-border)' }
+    };
+
+    function showPhase(n) {
+      // Hide all phases
+      document.querySelectorAll('.phase').forEach(p => p.classList.remove('active'));
+
+      // Reset all tabs
+      [1, 2, 3].forEach(id => {
+        const t = document.getElementById('t' + id);
+        t.classList.remove('active-tab');
+        t.style.background = '';
+        t.style.color = '';
+        t.style.borderColor = 'transparent';
+      });
+
+      // Activate selected phase and tab
+      document.getElementById('p' + n).classList.add('active');
+
+      const activeTab = document.getElementById('t' + n);
+      activeTab.classList.add('active-tab');
+      activeTab.style.background = tabColors[n].bg;
+      activeTab.style.color = tabColors[n].text;
+      activeTab.style.borderColor = tabColors[n].border;
+    }
+
+    function tog(header) {
+      const accordion = header.parentElement;
+      accordion.classList.toggle('open');
+    }
+
+    // Theme Toggle Logic
+    const themeToggleBtn = document.getElementById('themeToggle');
+    const htmlEl = document.documentElement;
+
+    themeToggleBtn.addEventListener('click', () => {
+      const currentTheme = htmlEl.getAttribute('data-theme');
+      const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      htmlEl.setAttribute('data-theme', newTheme);
+    });
+
+    // Initialize layout on load
+    document.addEventListener('DOMContentLoaded', () => {
+      showPhase(1);
+    });
+  </script>
+
+</body>
+
+</html>
